@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+
+  <!-- 
+    This title appears in the browser tab.
+    The assignment focuses on texture mapping, lighting, and rotation.
+  -->
+  <title>Rotating 3D Texture Cube for Children</title>
+
+  <style>
+    /* 
+      Remove default browser margin so the 3D canvas fills the page.
+      This creates a clean full-screen graphics scene.
+    */
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #f5f7ff;
+      font-family: Arial, sans-serif;
+    }
+
+    /*
+      This instruction box helps the reviewer understand
+      how to interact with the scene.
+    */
+    #instructions {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 8px;
+      font-size: 14px;
+      color: #333;
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="instructions">
+    <strong>Rotating Texture Cube</strong><br>
+    Click the mouse to pause/resume rotation.<br>
+    Use Left/Right arrow keys to rotate manually.
+  </div>
+
+  <!-- 
+    Three.js is loaded from a CDN.
+    Three.js provides the Scene, Camera, Renderer, Geometry, Materials,
+    TextureLoader, and lighting tools used in this project.
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    /*
+      ================================
+      1. SCENE SETUP
+      ================================
+      The scene is the container for all 3D objects, lights, and cameras.
+      Every visible object must be added to the scene.
+    */
+    const scene = new THREE.Scene();
+
+    /*
+      Set a soft background color so the child-friendly object
+      appears in a bright and pleasant environment.
+    */
+    scene.background = new THREE.Color(0xf5f7ff);
+
+    /*
+      ================================
+      2. CAMERA SETUP
+      ================================
+      A PerspectiveCamera mimics how human eyes see objects:
+      objects farther away appear smaller.
+    */
+    const camera = new THREE.PerspectiveCamera(
+      75,                                 // Field of view
+      window.innerWidth / window.innerHeight, // Aspect ratio
+      0.1,                                // Near clipping plane
+      1000                                // Far clipping plane
+    );
+
+    /*
+      Move the camera backward so the cube can be seen clearly.
+    */
+    camera.position.z = 5;
+
+    /*
+      ================================
+      3. RENDERER SETUP
+      ================================
+      The renderer draws the scene and camera view onto the browser screen.
+    */
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+    /*
+      Set the renderer size to fill the browser window.
+    */
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    /*
+      Add the renderer's canvas element to the HTML body.
+    */
+    document.body.appendChild(renderer.domElement);
+
+    /*
+      ================================
+      4. LIGHTING SETUP
+      ================================
+      Lighting helps make the cube and textures visible.
+      Without lighting, some materials may appear dark or flat.
+    */
+
+    /*
+      AmbientLight gives the whole scene a basic level of brightness.
+      It prevents the shadowed areas from becoming completely black.
+    */
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+
+    /*
+      DirectionalLight acts like sunlight.
+      It shines from one direction and helps reveal the shape of the cube.
+    */
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    directionalLight.position.set(3, 4, 5);
+    scene.add(directionalLight);
+
+    /*
+      ================================
+      5. TEXTURE LOADING
+      ================================
+      TextureLoader loads image files and prepares them to be mapped
+      onto the surfaces of the cube.
+      
+      IMPORTANT:
+      Replace the image paths below with your own child-friendly textures.
+      Example image names:
+      - clouds.jpg
+      - stars.jpg
+      - animals.jpg
+      - flowers.jpg
+    */
+    const textureLoader = new THREE.TextureLoader();
+
+    const texture1 = textureLoader.load("textures/clouds.jpg");
+    const texture2 = textureLoader.load("textures/stars.jpg");
+    const texture3 = textureLoader.load("textures/animals.jpg");
+    const texture4 = textureLoader.load("textures/flowers.jpg");
+
+    /*
+      The cube has six faces.
+      The assignment requires four textures, so four faces use unique textures.
+      The remaining two faces reuse two of the textures.
+    */
+    const materials = [
+      new THREE.MeshStandardMaterial({ map: texture1 }), // Right face
+      new THREE.MeshStandardMaterial({ map: texture2 }), // Left face
+      new THREE.MeshStandardMaterial({ map: texture3 }), // Top face
+      new THREE.MeshStandardMaterial({ map: texture4 }), // Bottom face
+      new THREE.MeshStandardMaterial({ map: texture1 }), // Front face
+      new THREE.MeshStandardMaterial({ map: texture2 })  // Back face
+    ];
+
+    /*
+      ================================
+      6. CUBE GEOMETRY
+      ================================
+      BoxGeometry creates a cube.
+      A cube is selected because it clearly displays different textures
+      on different faces.
+    */
+    const geometry = new THREE.BoxGeometry(2.5, 2.5, 2.5);
+
+    /*
+      Mesh combines geometry and materials into a visible 3D object.
+    */
+    const cube = new THREE.Mesh(geometry, materials);
+
+    /*
+      Add the cube to the scene so it can be rendered.
+    */
+    scene.add(cube);
+
+    /*
+      ================================
+      7. ROTATION CONTROL VARIABLES
+      ================================
+      autoRotate determines whether the cube rotates automatically.
+      rotationSpeed controls how fast it rotates.
+    */
+    let autoRotate = true;
+    let rotationSpeed = 0.01;
+
+    /*
+      ================================
+      8. MOUSE CONTROL
+      ================================
+      Clicking the mouse pauses or resumes automatic clockwise rotation.
+    */
+    window.addEventListener("click", function () {
+      autoRotate = !autoRotate;
+    });
+
+    /*
+      ================================
+      9. KEYBOARD CONTROL
+      ================================
+      The user can manually rotate the cube with the left and right arrow keys.
+    */
+    window.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight") {
+        cube.rotation.y += 0.2; // Rotate clockwise manually
+      }
+
+      if (event.key === "ArrowLeft") {
+        cube.rotation.y -= 0.2; // Rotate counterclockwise manually
+      }
+    });
+
+    /*
+      ================================
+      10. RESPONSIVE WINDOW RESIZING
+      ================================
+      This keeps the 3D scene properly sized when the browser window changes.
+    */
+    window.addEventListener("resize", function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /*
+      ================================
+      11. ANIMATION LOOP
+      ================================
+      The animate function continuously updates the scene.
+      requestAnimationFrame makes the animation smooth and efficient.
+    */
+    function animate() {
+      requestAnimationFrame(animate);
+
+      /*
+        Rotate the cube clockwise automatically.
+        In Three.js, changing rotation.y creates horizontal spinning.
+      */
+      if (autoRotate) {
+        cube.rotation.y += rotationSpeed;
+      }
+
+      /*
+        Render the current scene from the camera's point of view.
+      */
+      renderer.render(scene, camera);
+    }
+
+    /*
+      Start the animation.
+    */
+    animate();
+  </script>
+</body>
+</html>
